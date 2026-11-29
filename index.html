@@ -288,12 +288,12 @@
             </div>
         </section>
 
-        <!-- 4. DAFTAR DONATUR REAL-TIME + MENU TAMPILKAN PER RW -->
+        <!-- 4. DAFTAR DONATUR REAL-TIME + MENU TAMPILKAN PER RW (TERKELOMPOK PER JENIS) -->
         <section id="daftar-donatur" class="scroll-mt-24 glass-card rounded-2xl p-5 sm:p-6 shadow-xl">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-gold-500/20">
                 <div>
                     <h2 class="text-lg font-bold text-white font-amiri">Daftar Kesanggupan Donatur</h2>
-                    <p class="text-xs text-slate-400">Status <span class="text-emerald-300 font-bold">✅ Sudah Transfer / Sudah Dikirim</span> diverifikasi langsung oleh Panitia</p>
+                    <p class="text-xs text-slate-400">Otomatis dikelompokkan per jenis (Air Mineral, Kurma, Uang) • Status <span class="text-emerald-300 font-bold">✅ Sudah Transfer / Dikirim</span> diverifikasi Panitia</p>
                 </div>
                 <button type="button" id="btn-refresh" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-gold-300 border border-gold-500/30 rounded-lg text-xs font-semibold">
                     <i class="fa-solid fa-rotate-right mr-1"></i> Refresh
@@ -445,6 +445,12 @@
         const TARGET_UANG_RP = 0; // Isi nominal jika RAPB uang sudah ditetapkan (0 = menyusul)
         // ====================================================
 
+        const JENIS_GROUPS = [
+            { key: 'Air Mineral', title: 'Air Mineral', icon: '💧', isUang: false },
+            { key: 'Kurma', title: 'Kurma', icon: '🌴', isUang: false },
+            { key: 'Uang', title: 'Dana Uang', icon: '💰', isUang: true }
+        ];
+
         let cachedItems = [];
         let adminPin = '';
         let rekapRwMode = 'all';
@@ -478,6 +484,14 @@
             return 'RW Lain';
         };
 
+        const normalizeJenis = (rawJenis) => {
+            const clean = String(rawJenis || '').trim().toLowerCase();
+            if (clean.includes('air') || clean.includes('mineral')) return 'Air Mineral';
+            if (clean.includes('kurma')) return 'Kurma';
+            if (clean.includes('uang') || clean.includes('dana') || clean.includes('rp')) return 'Uang';
+            return String(rawJenis || 'Air Mineral').trim();
+        };
+
         const showAlert = (msg, isError = false) => {
             const box = document.getElementById('alert-box');
             const txt = document.getElementById('alert-msg');
@@ -490,13 +504,17 @@
         };
 
         const formatJumlahItem = (item) => {
-            if (item.jenis === 'Uang') return formatRp(item.jumlah);
+            if (normalizeJenis(item.jenis) === 'Uang') return formatRp(item.jumlah);
             return `${Number(item.jumlah).toLocaleString('id-ID')} Dos`;
+        };
+
+        const formatTotalGroup = (total, isUang) => {
+            return isUang ? formatRp(total) : `${Number(total).toLocaleString('id-ID')} Dos`;
         };
 
         const getStatusLabel = (item) => {
             if (item.status === 'Sudah') {
-                return item.jenis === 'Uang' ? '✅ Sudah Transfer' : '✅ Sudah Dikirim';
+                return normalizeJenis(item.jenis) === 'Uang' ? '✅ Sudah Transfer' : '✅ Sudah Dikirim';
             }
             return '⏳ Kesanggupan';
         };
@@ -504,6 +522,16 @@
         const getFilteredDonaturItems = (rwFilter = selectedDonaturRw) => {
             if (rwFilter === 'ALL') return cachedItems;
             return cachedItems.filter((item) => normalizeRW(item.rw) === rwFilter);
+        };
+
+        // Mengelompokkan donasi sesuai jenis sambil mempertahankan urutan masuk (data terbaru di urutan terakhir kelompoknya)
+        const groupItemsByJenis = (items) => {
+            return JENIS_GROUPS.map((grp) => {
+                const groupItems = items.filter((item) => normalizeJenis(item.jenis) === grp.key);
+                const total = groupItems.reduce((sum, item) => sum + (Number(item.jumlah) || 0), 0);
+                const masuk = groupItems.reduce((sum, item) => sum + (item.status === 'Sudah' ? (Number(item.jumlah) || 0) : 0), 0);
+                return { ...grp, items: groupItems, total, masuk };
+            });
         };
 
         // Helper status kebutuhan berbasis total kesanggupan (termasuk yang sudah dikirim/transfer)
@@ -570,18 +598,19 @@
             cachedItems.forEach((item) => {
                 if (mode === 'done' && item.status !== 'Sudah') return;
                 const rwKey = normalizeRW(item.rw);
+                const jenis = normalizeJenis(item.jenis);
                 const jml = Number(item.jumlah) || 0;
 
                 map[rwKey].count += 1;
                 grandTotal.count += 1;
 
-                if (item.jenis === 'Air Mineral') {
+                if (jenis === 'Air Mineral') {
                     map[rwKey].air += jml;
                     grandTotal.air += jml;
-                } else if (item.jenis === 'Kurma') {
+                } else if (jenis === 'Kurma') {
                     map[rwKey].kurma += jml;
                     grandTotal.kurma += jml;
-                } else if (item.jenis === 'Uang') {
+                } else if (jenis === 'Uang') {
                     map[rwKey].uang += jml;
                     grandTotal.uang += jml;
                 }
@@ -657,11 +686,11 @@
 
             if (selectedDonaturRw === 'ALL') {
                 actionsBox.classList.add('hidden');
-                infoEl.innerHTML = `Menampilkan <strong class="text-white">${filtered.length} kesanggupan</strong> dari seluruh RW.`;
+                infoEl.innerHTML = `Menampilkan <strong class="text-white">${filtered.length} kesanggupan</strong> dari seluruh RW (dikelompokkan per jenis).`;
             } else {
                 actionsBox.classList.remove('hidden');
                 document.getElementById('label-share-selected-rw').textContent = `Share Daftar ${selectedDonaturRw} ke WA`;
-                infoEl.innerHTML = `Menampilkan daftar kesanggupan khusus <strong class="text-gold-300">${escapeHTML(selectedDonaturRw)}</strong> (${filtered.length} data).`;
+                infoEl.innerHTML = `Menampilkan daftar kesanggupan khusus <strong class="text-gold-300">${escapeHTML(selectedDonaturRw)}</strong> (${filtered.length} data, dikelompokkan per jenis).`;
             }
         };
 
@@ -669,6 +698,7 @@
             renderRwFilterMenu();
 
             const isAdmin = Boolean(adminPin);
+            const colSpan = isAdmin ? 7 : 6;
             document.getElementById('th-admin-aksi').classList.toggle('hidden', !isAdmin);
 
             const tbody = document.getElementById('donatur-tbody');
@@ -678,52 +708,80 @@
                 const emptyText = selectedDonaturRw === 'ALL'
                     ? 'Belum ada kesanggupan donasi. Jadilah yang pertama mengisi di atas!'
                     : `Belum ada daftar kesanggupan donasi dari ${escapeHTML(selectedDonaturRw)}.`;
-                tbody.innerHTML = `<tr><td colspan="${isAdmin ? 7 : 6}" class="py-8 text-center text-slate-500">${emptyText}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-8 text-center text-slate-500">${emptyText}</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = filteredItems.map((item, idx) => {
-                const isDone = item.status === 'Sudah';
-                const isUang = item.jenis === 'Uang';
-                const statusLabel = getStatusLabel(item);
+            const grouped = groupItemsByJenis(filteredItems);
+            const rowsHtml = [];
 
-                const badge = isDone
-                    ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${statusLabel}</span>`
-                    : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">${statusLabel}</span>`;
+            grouped.forEach((grp) => {
+                if (grp.items.length === 0) return;
 
-                const rwDisplay = item.rw && item.rw !== '-' ? escapeHTML(item.rw) : '-';
-
-                const adminCols = isAdmin ? `
-                    <td class="py-3 px-3 text-center whitespace-nowrap">
-                        <button type="button" data-action="toggle" data-id="${escapeHTML(item.id)}" data-jenis="${escapeHTML(item.jenis)}" class="px-2.5 py-1 rounded-lg text-xs font-bold mr-1 ${isDone ? 'bg-slate-700 text-slate-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
-                            ${isDone ? 'Batal' : (isUang ? '✅ Transfer' : '✅ Dikirim')}
-                        </button>
-                        <button type="button" data-action="edit" data-id="${escapeHTML(item.id)}" class="px-2 py-1 rounded-lg text-xs bg-amber-600 hover:bg-amber-500 text-white mr-1" title="Edit Data">
-                            <i class="fa-solid fa-pen-to-square"></i>
-                        </button>
-                        <button type="button" data-action="delete" data-id="${escapeHTML(item.id)}" data-nama="${escapeHTML(item.nama)}" class="px-2 py-1 rounded-lg text-xs bg-red-900/70 hover:bg-red-800 text-red-200" title="Hapus">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </td>
-                ` : '';
-
-                return `
-                    <tr class="hover:bg-emerald-950/40">
-                        <td class="py-3 px-3 text-slate-400 font-mono">${idx + 1}</td>
-                        <td class="py-3 px-3">
-                            <div class="font-bold text-white">${escapeHTML(item.nama)}</div>
-                            ${item.catatan ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(item.catatan)}</div>` : ''}
+                // Baris pemisah kelompok (Air Mineral / Kurma / Dana Uang)
+                rowsHtml.push(`
+                    <tr class="bg-emerald-950/90 border-y border-gold-500/35">
+                        <td colspan="${colSpan}" class="py-2.5 px-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wide text-gold-300 flex items-center gap-1.5">
+                                    <span>${grp.icon}</span>
+                                    <span>Kelompok ${escapeHTML(grp.title)}</span>
+                                    <span class="text-[11px] font-semibold text-slate-300 normal-case">(${grp.items.length} donatur)</span>
+                                </span>
+                                <span class="text-xs font-mono font-bold text-emerald-300 bg-emerald-900/80 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+                                    Total: ${formatTotalGroup(grp.total, grp.isUang)}
+                                </span>
+                            </div>
                         </td>
-                        <td class="py-3 px-3 text-center whitespace-nowrap">
-                            <span class="inline-block text-[11px] font-bold bg-emerald-900 text-gold-300 border border-gold-500/30 px-2.5 py-0.5 rounded-md">${rwDisplay}</span>
-                        </td>
-                        <td class="py-3 px-3 text-gold-300 font-medium whitespace-nowrap">${escapeHTML(item.jenis)}</td>
-                        <td class="py-3 px-3 text-right font-mono font-bold text-white whitespace-nowrap">${formatJumlahItem(item)}</td>
-                        <td class="py-3 px-3 text-center whitespace-nowrap">${badge}</td>
-                        ${adminCols}
                     </tr>
-                `;
-            }).join('');
+                `);
+
+                grp.items.forEach((item, idx) => {
+                    const isDone = item.status === 'Sudah';
+                    const jenis = normalizeJenis(item.jenis);
+                    const isUang = jenis === 'Uang';
+                    const statusLabel = getStatusLabel(item);
+
+                    const badge = isDone
+                        ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${statusLabel}</span>`
+                        : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">${statusLabel}</span>`;
+
+                    const rwDisplay = item.rw && item.rw !== '-' ? escapeHTML(item.rw) : '-';
+
+                    const adminCols = isAdmin ? `
+                        <td class="py-3 px-3 text-center whitespace-nowrap">
+                            <button type="button" data-action="toggle" data-id="${escapeHTML(item.id)}" data-jenis="${escapeHTML(jenis)}" class="px-2.5 py-1 rounded-lg text-xs font-bold mr-1 ${isDone ? 'bg-slate-700 text-slate-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
+                                ${isDone ? 'Batal' : (isUang ? '✅ Transfer' : '✅ Dikirim')}
+                            </button>
+                            <button type="button" data-action="edit" data-id="${escapeHTML(item.id)}" class="px-2 py-1 rounded-lg text-xs bg-amber-600 hover:bg-amber-500 text-white mr-1" title="Edit Data">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button type="button" data-action="delete" data-id="${escapeHTML(item.id)}" data-nama="${escapeHTML(item.nama)}" class="px-2 py-1 rounded-lg text-xs bg-red-900/70 hover:bg-red-800 text-red-200" title="Hapus">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    ` : '';
+
+                    rowsHtml.push(`
+                        <tr class="hover:bg-emerald-950/40">
+                            <td class="py-3 px-3 text-slate-400 font-mono">${idx + 1}</td>
+                            <td class="py-3 px-3">
+                                <div class="font-bold text-white">${escapeHTML(item.nama)}</div>
+                                ${item.catatan ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(item.catatan)}</div>` : ''}
+                            </td>
+                            <td class="py-3 px-3 text-center whitespace-nowrap">
+                                <span class="inline-block text-[11px] font-bold bg-emerald-900 text-gold-300 border border-gold-500/30 px-2.5 py-0.5 rounded-md">${rwDisplay}</span>
+                            </td>
+                            <td class="py-3 px-3 text-gold-300 font-medium whitespace-nowrap">${escapeHTML(jenis)}</td>
+                            <td class="py-3 px-3 text-right font-mono font-bold text-white whitespace-nowrap">${formatJumlahItem(item)}</td>
+                            <td class="py-3 px-3 text-center whitespace-nowrap">${badge}</td>
+                            ${adminCols}
+                        </tr>
+                    `);
+                });
+            });
+
+            tbody.innerHTML = rowsHtml.join('');
         };
 
         const renderTableAndSummary = () => {
@@ -733,14 +791,15 @@
 
             cachedItems.forEach((item) => {
                 const jml = Number(item.jumlah) || 0;
+                const jenis = normalizeJenis(item.jenis);
                 const isDone = item.status === 'Sudah';
-                if (item.jenis === 'Uang') {
+                if (jenis === 'Uang') {
                     uangTotal += jml;
                     if (isDone) uangMasuk += jml;
-                } else if (item.jenis === 'Kurma') {
+                } else if (jenis === 'Kurma') {
                     kurmaTotal += jml;
                     if (isDone) kurmaMasuk += jml;
-                } else if (item.jenis === 'Air Mineral') {
+                } else if (jenis === 'Air Mineral') {
                     airTotal += jml;
                     if (isDone) airMasuk += jml;
                 }
@@ -782,13 +841,14 @@
             const item = cachedItems.find((x) => x.id === id);
             if (!item) return;
 
+            const jenis = normalizeJenis(item.jenis);
             document.getElementById('edit-id').value = item.id;
             document.getElementById('edit-nama').value = item.nama || '';
             document.getElementById('edit-rw').value = normalizeRW(item.rw);
-            document.getElementById('edit-jenis').value = item.jenis || 'Air Mineral';
+            document.getElementById('edit-jenis').value = jenis;
             document.getElementById('edit-jumlah').value = Number(item.jumlah) || 1;
             document.getElementById('edit-catatan').value = item.catatan || '';
-            document.getElementById('edit-label-jumlah').textContent = item.jenis === 'Uang' ? 'Nominal (Rp)' : 'Jumlah (Dos)';
+            document.getElementById('edit-label-jumlah').textContent = jenis === 'Uang' ? 'Nominal (Rp)' : 'Jumlah (Dos)';
 
             document.getElementById('edit-modal').classList.remove('hidden');
         };
@@ -851,6 +911,26 @@
             }
         }
 
+        // Helper menyusun blok teks WA yang sudah dipisah per kelompok jenis
+        const appendGroupedWaLines = (lines, items, includeRw = true, showEmptyGroups = true) => {
+            const grouped = groupItemsByJenis(items);
+            grouped.forEach((grp) => {
+                if (!showEmptyGroups && grp.items.length === 0) return;
+
+                lines.push(`*${grp.icon} ${grp.title.toUpperCase()} (${grp.items.length} donatur • Total ${formatTotalGroup(grp.total, grp.isUang)})*`);
+                if (grp.items.length === 0) {
+                    lines.push('_Belum ada kesanggupan_');
+                } else {
+                    grp.items.forEach((item, idx) => {
+                        const rwTxt = includeRw && item.rw && item.rw !== '-' ? ` | ${item.rw}` : '';
+                        const jmlTxt = formatJumlahItem(item);
+                        lines.push(`${idx + 1}. ${item.nama}${rwTxt} — ${jmlTxt} (${getStatusLabel(item)})`);
+                    });
+                }
+                lines.push('');
+            });
+        };
+
         const buildRekapRwText = () => {
             const { rows, grandTotal } = computeRwRecap(rekapRwMode);
             const labelMode = rekapRwMode === 'done'
@@ -898,6 +978,14 @@
             const list = getFilteredDonaturItems(rwName);
             let air = 0, kurma = 0, uang = 0;
 
+            list.forEach((item) => {
+                const jml = Number(item.jumlah) || 0;
+                const jenis = normalizeJenis(item.jenis);
+                if (jenis === 'Air Mineral') air += jml;
+                else if (jenis === 'Kurma') kurma += jml;
+                else if (jenis === 'Uang') uang += jml;
+            });
+
             let lines = [
                 `*🌙 DAFTAR KESANGGUPAN DONASI — ${rwName.toUpperCase()}*`,
                 '*Pra-Ramadhan 1448 H — Masjid Al-Marhamah*',
@@ -907,19 +995,11 @@
 
             if (list.length === 0) {
                 lines.push('_Belum ada data kesanggupan dari wilayah ini._');
+                lines.push('');
             } else {
-                list.forEach((item, idx) => {
-                    const jml = Number(item.jumlah) || 0;
-                    if (item.jenis === 'Air Mineral') air += jml;
-                    else if (item.jenis === 'Kurma') kurma += jml;
-                    else if (item.jenis === 'Uang') uang += jml;
-
-                    const jmlTxt = item.jenis === 'Uang' ? formatRp(jml) : `${jml.toLocaleString('id-ID')} Dos`;
-                    lines.push(`${idx + 1}. ${item.nama} — ${item.jenis}: ${jmlTxt} (${getStatusLabel(item)})`);
-                });
+                appendGroupedWaLines(lines, list, false, false);
             }
 
-            lines.push('');
             lines.push(`*Total Kesanggupan ${rwName} (${list.length} data):*`);
             lines.push(`• Air Mineral: ${air.toLocaleString('id-ID')} Dos`);
             lines.push(`• Kurma: ${kurma.toLocaleString('id-ID')} Dos`);
@@ -950,14 +1030,9 @@
                 ''
             ];
 
-            cachedItems.forEach((item, idx) => {
-                const rwTxt = item.rw && item.rw !== '-' ? ` | ${item.rw}` : '';
-                const jml = item.jenis === 'Uang' ? formatRp(item.jumlah) : `${item.jumlah} Dos`;
-                const statusTxt = getStatusLabel(item);
-                lines.push(`${idx + 1}. ${item.nama}${rwTxt} — ${item.jenis}: ${jml} (${statusTxt})`);
-            });
+            // Daftar donatur terpisah per kelompok: Air Mineral, Kurma, Dana Uang
+            appendGroupedWaLines(lines, cachedItems, true, true);
 
-            lines.push('');
             lines.push('*Rekap Kesanggupan vs Kebutuhan:*');
             lines.push(`• Air Mineral: ${lastSummary.airTotal.toLocaleString('id-ID')} / ${TARGET_AIR_DOS} Dos (${airInfo.waText} | Sudah dikirim: ${lastSummary.airMasuk.toLocaleString('id-ID')} Dos)`);
             lines.push(`• Kurma: ${lastSummary.kurmaTotal.toLocaleString('id-ID')} / ${TARGET_KURMA_DOS} Dos (${kurmaInfo.waText} | Sudah dikirim: ${lastSummary.kurmaMasuk.toLocaleString('id-ID')} Dos)`);
@@ -973,7 +1048,7 @@
             lines.push(`Isi kesanggupan lewat link:\n${getCleanPageUrl()}`);
 
             navigator.clipboard.writeText(lines.join('\n'))
-                .then(() => showAlert('✅ Rekap daftar donatur berhasil disalin! Tinggal tempel (Paste) di grup WA.'))
+                .then(() => showAlert('✅ Rekap daftar donatur (terkelompok per jenis) berhasil disalin! Tinggal tempel di grup WA.'))
                 .catch(() => showAlert('Gagal menyalin teks otomatis.', true));
         };
 
