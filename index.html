@@ -516,7 +516,7 @@
             if (item.status === 'Sudah') {
                 return normalizeJenis(item.jenis) === 'Uang' ? '✅ Sudah Transfer' : '✅ Sudah Dikirim';
             }
-            return '⏳ Kesanggupan';
+            return 'Kesanggupan';
         };
 
         const getFilteredDonaturItems = (rwFilter = selectedDonaturRw) => {
