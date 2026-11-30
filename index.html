@@ -105,19 +105,22 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="input-jenis" class="block text-xs font-bold text-gold-300 uppercase mb-1">Jenis Donasi</label>
-                            <select id="input-jenis" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-gold-400 focus:outline-none">
-                                <option value="Air Mineral">Air Mineral (Dos)</option>
-                                <option value="Kurma">Kurma (Dos)</option>
-                                <option value="Uang">Uang (Rp)</option>
-                            </select>
+                    <div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="input-jenis" class="block text-xs font-bold text-gold-300 uppercase mb-1">Jenis Donasi</label>
+                                <select id="input-jenis" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-gold-400 focus:outline-none">
+                                    <option value="Air Mineral">Air Mineral (Dos)</option>
+                                    <option value="Kurma">Kurma (Dos)</option>
+                                    <option value="Uang">Uang (Rp)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="input-jumlah" id="label-jumlah" class="block text-xs font-bold text-gold-300 uppercase mb-1">Jumlah (Dos)</label>
+                                <input type="number" id="input-jumlah" min="1" step="any" required placeholder="Contoh: 5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-gold-400 focus:outline-none">
+                            </div>
                         </div>
-                        <div>
-                            <label for="input-jumlah" id="label-jumlah" class="block text-xs font-bold text-gold-300 uppercase mb-1">Jumlah (Dos)</label>
-                            <input type="number" id="input-jumlah" min="1" step="any" required placeholder="Contoh: 5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-gold-400 focus:outline-none">
-                        </div>
+                        <p id="info-kuota-form" class="text-[11px] text-amber-300 mt-1.5 font-medium"></p>
                     </div>
 
                     <div>
@@ -525,6 +528,103 @@
             return cachedItems.filter((item) => normalizeRW(item.rw) === rwFilter);
         };
 
+        const computeTotalsFromItems = (items) => {
+            let uangTotal = 0, uangMasuk = 0;
+            let kurmaTotal = 0, kurmaMasuk = 0;
+            let airTotal = 0, airMasuk = 0;
+
+            items.forEach((item) => {
+                const jml = Number(item.jumlah) || 0;
+                const jenis = normalizeJenis(item.jenis);
+                const isDone = item.status === 'Sudah';
+                if (jenis === 'Uang') {
+                    uangTotal += jml;
+                    if (isDone) uangMasuk += jml;
+                } else if (jenis === 'Kurma') {
+                    kurmaTotal += jml;
+                    if (isDone) kurmaMasuk += jml;
+                } else if (jenis === 'Air Mineral') {
+                    airTotal += jml;
+                    if (isDone) airMasuk += jml;
+                }
+            });
+
+            return { airTotal, airMasuk, kurmaTotal, kurmaMasuk, uangTotal, uangMasuk };
+        };
+
+        // Pembatasan otomatis form untuk Air Mineral & Kurma berdasarkan sisa kuota
+        const syncJumlahInputConstraints = () => {
+            const selectJenis = document.getElementById('input-jenis');
+            const label = document.getElementById('label-jumlah');
+            const inp = document.getElementById('input-jumlah');
+            const infoEl = document.getElementById('info-kuota-form');
+            const val = selectJenis.value;
+
+            const sisaAir = Math.max(0, TARGET_AIR_DOS - lastSummary.airTotal);
+            const sisaKurma = Math.max(0, TARGET_KURMA_DOS - lastSummary.kurmaTotal);
+
+            if (val === 'Air Mineral') {
+                label.textContent = 'Jumlah (Dos)';
+                inp.max = sisaAir;
+                inp.placeholder = sisaAir > 0 ? `Maks. ${sisaAir.toLocaleString('id-ID')} Dos` : 'Kuota penuh';
+                infoEl.className = 'text-[11px] text-amber-300 mt-1.5 font-medium';
+                infoEl.textContent = sisaAir > 0
+                    ? `Sisa kebutuhan Air Mineral: ${sisaAir.toLocaleString('id-ID')} Dos (dari target ${TARGET_AIR_DOS.toLocaleString('id-ID')} Dos).`
+                    : 'Kuota Air Mineral sudah mencukupi.';
+            } else if (val === 'Kurma') {
+                label.textContent = 'Jumlah (Dos)';
+                inp.max = sisaKurma;
+                inp.placeholder = sisaKurma > 0 ? `Maks. ${sisaKurma.toLocaleString('id-ID')} Dos` : 'Kuota penuh';
+                infoEl.className = 'text-[11px] text-amber-300 mt-1.5 font-medium';
+                infoEl.textContent = sisaKurma > 0
+                    ? `Sisa kebutuhan Kurma: ${sisaKurma.toLocaleString('id-ID')} Dos (dari target ${TARGET_KURMA_DOS.toLocaleString('id-ID')} Dos).`
+                    : 'Kuota Kurma sudah mencukupi.';
+            } else {
+                label.textContent = 'Nominal (Rp)';
+                inp.removeAttribute('max');
+                inp.placeholder = 'Contoh: 100000';
+                if (sisaAir <= 0 && sisaKurma <= 0) {
+                    infoEl.className = 'text-[11px] text-emerald-300 mt-1.5 font-medium';
+                    infoEl.textContent = '✅ Kuota Air Mineral & Kurma sudah mencukupi. Silakan salurkan kesanggupan dalam bentuk Dana Uang.';
+                } else {
+                    infoEl.className = 'text-[11px] text-slate-400 mt-1.5';
+                    infoEl.textContent = 'Donasi Dana Uang tidak dibatasi kuota maksimal.';
+                }
+            }
+        };
+
+        const updateFormAvailability = () => {
+            const selectJenis = document.getElementById('input-jenis');
+            const optAir = selectJenis.querySelector('option[value="Air Mineral"]');
+            const optKurma = selectJenis.querySelector('option[value="Kurma"]');
+
+            const sisaAir = Math.max(0, TARGET_AIR_DOS - lastSummary.airTotal);
+            const sisaKurma = Math.max(0, TARGET_KURMA_DOS - lastSummary.kurmaTotal);
+
+            if (optAir) {
+                optAir.disabled = sisaAir <= 0;
+                optAir.textContent = sisaAir <= 0
+                    ? 'Air Mineral (Sudah Mencukupi)'
+                    : `Air Mineral (Dos — sisa ${sisaAir.toLocaleString('id-ID')} Dos)`;
+            }
+
+            if (optKurma) {
+                optKurma.disabled = sisaKurma <= 0;
+                optKurma.textContent = sisaKurma <= 0
+                    ? 'Kurma (Sudah Mencukupi)'
+                    : `Kurma (Dos — sisa ${sisaKurma.toLocaleString('id-ID')} Dos)`;
+            }
+
+            // Jika pilihan yang sedang aktif ternyata sudah penuh, otomatis pindah ke opsi yang masih tersedia
+            const activeOpt = selectJenis.options[selectJenis.selectedIndex];
+            if (activeOpt && activeOpt.disabled) {
+                const firstAvailable = Array.from(selectJenis.options).find((opt) => !opt.disabled);
+                if (firstAvailable) selectJenis.value = firstAvailable.value;
+            }
+
+            syncJumlahInputConstraints();
+        };
+
         // Mengelompokkan donasi sesuai jenis sambil mempertahankan urutan masuk (data terbaru di urutan terakhir kelompoknya)
         const groupItemsByJenis = (items) => {
             return JENIS_GROUPS.map((grp) => {
@@ -786,27 +886,8 @@
         };
 
         const renderTableAndSummary = () => {
-            let uangTotal = 0, uangMasuk = 0;
-            let kurmaTotal = 0, kurmaMasuk = 0;
-            let airTotal = 0, airMasuk = 0;
-
-            cachedItems.forEach((item) => {
-                const jml = Number(item.jumlah) || 0;
-                const jenis = normalizeJenis(item.jenis);
-                const isDone = item.status === 'Sudah';
-                if (jenis === 'Uang') {
-                    uangTotal += jml;
-                    if (isDone) uangMasuk += jml;
-                } else if (jenis === 'Kurma') {
-                    kurmaTotal += jml;
-                    if (isDone) kurmaMasuk += jml;
-                } else if (jenis === 'Air Mineral') {
-                    airTotal += jml;
-                    if (isDone) airMasuk += jml;
-                }
-            });
-
-            lastSummary = { airTotal, airMasuk, kurmaTotal, kurmaMasuk, uangTotal, uangMasuk };
+            lastSummary = computeTotalsFromItems(cachedItems);
+            const { airTotal, airMasuk, kurmaTotal, kurmaMasuk, uangTotal, uangMasuk } = lastSummary;
 
             // Kartu Air Mineral (pengurangan target berdasarkan airTotal kesanggupan)
             document.getElementById('sum-air-total').innerHTML = `${airTotal.toLocaleString('id-ID')} Dos <span class="text-xs font-normal text-gold-300">kesanggupan</span>`;
@@ -834,6 +915,7 @@
             }
             updateTargetCard(uangTotal, TARGET_UANG_RP, 'bar-uang', 'status-uang', true);
 
+            updateFormAvailability();
             renderRwRecap();
             renderDonaturTable();
         };
@@ -1069,18 +1151,7 @@
                     .then(() => showAlert('✅ Nomor rekening berhasil disalin: ' + NO_REKENING));
             });
 
-            document.getElementById('input-jenis').addEventListener('change', (e) => {
-                const val = e.target.value;
-                const label = document.getElementById('label-jumlah');
-                const inp = document.getElementById('input-jumlah');
-                if (val === 'Uang') {
-                    label.textContent = 'Nominal (Rp)';
-                    inp.placeholder = 'Contoh: 100000';
-                } else {
-                    label.textContent = 'Jumlah (Dos)';
-                    inp.placeholder = val === 'Kurma' ? 'Contoh: 2' : 'Contoh: 5';
-                }
-            });
+            document.getElementById('input-jenis').addEventListener('change', syncJumlahInputConstraints);
 
             document.getElementById('edit-jenis').addEventListener('change', (e) => {
                 document.getElementById('edit-label-jumlah').textContent = e.target.value === 'Uang' ? 'Nominal (Rp)' : 'Jumlah (Dos)';
@@ -1090,18 +1161,51 @@
                 e.preventDefault();
                 const btn = document.getElementById('btn-submit');
                 const orig = btn.innerHTML;
+                const jenis = document.getElementById('input-jenis').value;
+                const jumlah = Number(document.getElementById('input-jumlah').value);
+
                 btn.disabled = true;
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim...';
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memeriksa kuota...';
 
                 try {
-                    const jenis = document.getElementById('input-jenis').value;
+                    // Validasi kuota real-time untuk Air Mineral dan Kurma sebelum mengirim data
+                    if (jenis === 'Air Mineral' || jenis === 'Kurma') {
+                        try {
+                            const checkRes = await fetch(GAS_URL, { cache: 'no-store' });
+                            if (checkRes.ok) {
+                                const checkJson = await checkRes.json();
+                                if (checkJson.status === 'ok' && Array.isArray(checkJson.data)) {
+                                    cachedItems = checkJson.data;
+                                    renderTableAndSummary();
+                                }
+                            }
+                        } catch (_) {
+                            // Jika cek jaringan gagal, gunakan data terakhir yang sudah termuat
+                        }
+
+                        const target = jenis === 'Air Mineral' ? TARGET_AIR_DOS : TARGET_KURMA_DOS;
+                        const currentTotal = jenis === 'Air Mineral' ? lastSummary.airTotal : lastSummary.kurmaTotal;
+                        const sisa = Math.max(0, target - currentTotal);
+
+                        if (sisa <= 0) {
+                            showAlert(`Mohon maaf, kebutuhan ${jenis} (${target.toLocaleString('id-ID')} Dos) sudah mencukupi. Silakan pilih jenis donasi lain (seperti Dana Uang).`, true);
+                            return;
+                        }
+                        if (jumlah > sisa) {
+                            showAlert(`Jumlah melebihi sisa kebutuhan ${jenis}. Maksimal yang dapat diisikan saat ini adalah ${sisa.toLocaleString('id-ID')} Dos.`, true);
+                            return;
+                        }
+                    }
+
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Mengirim...';
+
                     const satuan = jenis === 'Uang' ? 'Rp' : 'Dos';
                     const payload = {
                         action: 'add',
                         nama: document.getElementById('input-nama').value.trim(),
                         rw: document.getElementById('input-rw').value,
                         jenis,
-                        jumlah: Number(document.getElementById('input-jumlah').value),
+                        jumlah,
                         satuan,
                         catatan: document.getElementById('input-catatan').value.trim()
                     };
@@ -1115,8 +1219,7 @@
                     if (json.status !== 'ok') throw new Error(json.message);
 
                     e.target.reset();
-                    document.getElementById('label-jumlah').textContent = 'Jumlah (Dos)';
-                    document.getElementById('input-jumlah').placeholder = 'Contoh: 5';
+                    updateFormAvailability();
                     showAlert('✅ ' + json.message + ' Status tercatat sebagai Kesanggupan.');
                     loadData();
                 } catch (err) {
@@ -1244,6 +1347,7 @@
                 document.getElementById('alert-box').classList.add('hidden');
             });
 
+            updateFormAvailability();
             loadData();
         });
     </script>
