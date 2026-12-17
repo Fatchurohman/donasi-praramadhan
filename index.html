@@ -508,6 +508,7 @@
 
         const WA_HEADER_INVITE = `Berkenan ngisi kesanggupan? Silakan klik link : ${PUBLIC_URL}`;
         const WA_LINE = '━━━━━━━━━━━━';
+        const WA_EQ_LINE = '============';
         const WA_CLOSING_ARABIC = '*جَزَاكُمُ اللَّهُ خَيْرًا كَثِيرًا*';
 
         const JENIS_GROUPS = [
@@ -524,7 +525,8 @@
         let lastSummary = {
             airTotal: 0, airMasuk: 0,
             kurmaTotal: 0, kurmaMasuk: 0,
-            uangTotal: 0, uangMasuk: 0
+            uangTotal: 0, uangMasuk: 0,
+            uangBelumCount: 0, uangMasukCount: 0
         };
 
         const isAirKurmaClosed = () =>
@@ -632,6 +634,7 @@
 
         const computeTotalsFromItems = (items) => {
             let uangTotal = 0, uangMasuk = 0;
+            let uangBelumCount = 0, uangMasukCount = 0;
             let kurmaTotal = 0, kurmaMasuk = 0;
             let airTotal = 0, airMasuk = 0;
 
@@ -641,7 +644,12 @@
                 const isDone = item.status === 'Sudah';
                 if (jenis === 'Uang') {
                     uangTotal += jml;
-                    if (isDone) uangMasuk += jml;
+                    if (isDone) {
+                        uangMasuk += jml;
+                        uangMasukCount += 1;
+                    } else {
+                        uangBelumCount += 1;
+                    }
                 } else if (jenis === 'Kurma') {
                     kurmaTotal += jml;
                     if (isDone) kurmaMasuk += jml;
@@ -651,7 +659,12 @@
                 }
             });
 
-            return { airTotal, airMasuk, kurmaTotal, kurmaMasuk, uangTotal, uangMasuk };
+            return {
+                airTotal, airMasuk,
+                kurmaTotal, kurmaMasuk,
+                uangTotal, uangMasuk,
+                uangBelumCount, uangMasukCount
+            };
         };
 
         const updateJumlahPreview = (inputId, selectId, previewId, checkQuota = false) => {
@@ -1164,21 +1177,27 @@
             lines.push('');
         };
 
-        const appendRekapDanaTakjilLines = (lines, uangTotal, uangMasuk) => {
+        const appendRekapDanaTakjilLines = (lines, summary) => {
+            const uangTotal = summary.uangTotal || 0;
+            const uangMasuk = summary.uangMasuk || 0;
             const uangBelum = Math.max(0, uangTotal - uangMasuk);
+            const uangBelumCount = summary.uangBelumCount || 0;
+            const uangMasukCount = summary.uangMasukCount || 0;
             const masihKurang = Math.max(0, TARGET_UANG_RP - uangTotal);
             const surplus = Math.max(0, uangTotal - TARGET_UANG_RP);
 
-            lines.push('*Rekap Dana Takjil:*');
+            lines.push('Rekap Dana Takjil:');
+            lines.push(WA_EQ_LINE);
             lines.push(`• Kekurangan dana ${formatRpCompact(TARGET_UANG_RP)}`);
-            lines.push(`• Kesanggupan: ${formatRpCompact(uangBelum)}`);
-            lines.push(`• Sdh.Transfer: ${formatRpCompact(uangMasuk)}`);
+            lines.push(WA_EQ_LINE);
+            lines.push(`• Msh.kesanggupan: ${formatRpCompact(uangBelum)} (${uangBelumCount} org)`);
+            lines.push(`• Sdh.Transfer: ${formatRpCompact(uangMasuk)} (${uangMasukCount} org)`);
             lines.push(`*Jumlah : ${formatRpCompact(uangTotal)}*`);
 
             if (surplus > 0) {
-                lines.push(`• Msh.kurang: Rp.0 (✅ Terpenuhi, surplus ${formatRpCompact(surplus)})`);
+                lines.push(`• *Msh.kurang: Rp.0* (✅ Terpenuhi, surplus ${formatRpCompact(surplus)})`);
             } else if (masihKurang === 0 && TARGET_UANG_RP > 0) {
-                lines.push('• Msh.kurang: Rp.0 (✅ Sudah Terpenuhi)');
+                lines.push('• *Msh.kurang: Rp.0* (✅ Sudah Terpenuhi)');
             } else {
                 lines.push(`• *Msh.kurang: ${formatRpCompact(masihKurang)}*`);
             }
@@ -1225,9 +1244,8 @@
                     lines.push(`• *${r.rw}* (${r.uangCount} donatur): ${formatRpCompact(r.uang)}`);
                 });
                 lines.push('');
-                lines.push(WA_LINE);
-                appendRekapDanaTakjilLines(lines, lastSummary.uangTotal, lastSummary.uangMasuk);
-                lines.push(WA_LINE);
+                appendRekapDanaTakjilLines(lines, lastSummary);
+                lines.push('');
             } else {
                 const airInfo = getTargetStatusInfo(grandTotal.air, TARGET_AIR_DOS, false);
                 const kurmaInfo = getTargetStatusInfo(grandTotal.kurma, TARGET_KURMA_DOS, false);
@@ -1245,8 +1263,8 @@
                 lines.push(`• Air Mineral: *${grandTotal.air.toLocaleString('id-ID')} / ${TARGET_AIR_DOS} Dos* (${airInfo.waText})`);
                 lines.push(`• Kurma: *${grandTotal.kurma.toLocaleString('id-ID')} / ${TARGET_KURMA_DOS} Dos* (${kurmaInfo.waText})`);
                 lines.push('');
-                appendRekapDanaTakjilLines(lines, lastSummary.uangTotal, lastSummary.uangMasuk);
-                lines.push(WA_LINE);
+                appendRekapDanaTakjilLines(lines, lastSummary);
+                lines.push('');
             }
 
             lines.push(`Rekening BSI: *${NO_REKENING}* a.n. ${ATAS_NAMA}`);
@@ -1293,7 +1311,7 @@
 
                 lines.push(`*Total Dana Uang ${rwName} (${uangList.length} donatur): ${formatRpCompact(uang)}*`);
                 lines.push('');
-                appendRekapDanaTakjilLines(lines, lastSummary.uangTotal, lastSummary.uangMasuk);
+                appendRekapDanaTakjilLines(lines, lastSummary);
             } else {
                 if (list.length === 0) {
                     lines.push('_Belum ada data kesanggupan dari wilayah ini._');
@@ -1307,7 +1325,7 @@
                 lines.push(`• Kurma: ${kurma.toLocaleString('id-ID')} Dos`);
                 lines.push(`• Dana Uang: ${formatRpCompact(uang)}`);
                 lines.push('');
-                appendRekapDanaTakjilLines(lines, lastSummary.uangTotal, lastSummary.uangMasuk);
+                appendRekapDanaTakjilLines(lines, lastSummary);
             }
 
             lines.push('');
@@ -1347,7 +1365,7 @@
                     appendGroupedWaLines(lines, uangItems, true, false);
                 }
 
-                appendRekapDanaTakjilLines(lines, lastSummary.uangTotal, lastSummary.uangMasuk);
+                appendRekapDanaTakjilLines(lines, lastSummary);
             } else {
                 const airInfo = getTargetStatusInfo(lastSummary.airTotal, TARGET_AIR_DOS, false);
                 const kurmaInfo = getTargetStatusInfo(lastSummary.kurmaTotal, TARGET_KURMA_DOS, false);
@@ -1358,7 +1376,7 @@
                 lines.push(`• Air Mineral: ${lastSummary.airTotal.toLocaleString('id-ID')} / ${TARGET_AIR_DOS} Dos (${airInfo.waText} | Sudah dikirim: ${lastSummary.airMasuk.toLocaleString('id-ID')} Dos)`);
                 lines.push(`• Kurma: ${lastSummary.kurmaTotal.toLocaleString('id-ID')} / ${TARGET_KURMA_DOS} Dos (${kurmaInfo.waText} | Sudah dikirim: ${lastSummary.kurmaMasuk.toLocaleString('id-ID')} Dos)`);
                 lines.push('');
-                appendRekapDanaTakjilLines(lines, lastSummary.uangTotal, lastSummary.uangMasuk);
+                appendRekapDanaTakjilLines(lines, lastSummary);
             }
 
             lines.push('');
