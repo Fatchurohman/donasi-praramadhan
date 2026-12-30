@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#011c16">
     <title>Penggalangan Donasi Pra-Ramadhan 1448 H - Masjid Al-Marhamah</title>
-    <meta name="description" content="Penggalangan kesanggupan donasi Pra-Ramadhan 1448 H Masjid Al-Marhamah: Air Mineral, Kurma, dan Dana Takjil.">
+    <meta name="description" content="Penggalangan kesanggupan donasi Pra-Ramadhan 1448 H Masjid Al-Marhamah: Open Shodaqoh/Infaq Takjil & Operasional Ramadhan.">
 
     <!-- Open Graph / Preview Link WhatsApp (Mode Thumbnail Kecil 240x240) -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://fatchurohman.github.io/donasi-praramadhan/">
     <meta property="og:title" content="Donasi Pra-Ramadhan 1448 H — Masjid Al-Marhamah">
-    <meta property="og:description" content="Kebutuhan Kurma & Air Mineral sudah terpenuhi. Berkenan mengisi kesanggupan Dana Takjil? Klik untuk mengisi dan pantau rekap real-time.">
+    <meta property="og:description" content="Kebutuhan Kurma & Air Mineral sudah terpenuhi. Berkenan mengisi kesanggupan Shodaqoh/Infaq Ramadhan? Klik untuk mengisi dan pantau rekap real-time.">
     <meta property="og:image" content="https://fatchurohman.github.io/donasi-praramadhan/og-cover.jpg?v=2">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="240">
@@ -167,7 +167,7 @@
 
                     <div>
                         <label for="input-catatan" class="block text-xs font-bold text-slate-300 uppercase mb-1">Catatan (Opsional)</label>
-                        <input type="text" id="input-catatan" placeholder="Contoh: Transfer via BSI / Untuk Takjil" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-gold-400 focus:outline-none">
+                        <input type="text" id="input-catatan" placeholder="Contoh: Transfer via BSI / Untuk Shodaqoh Ramadhan" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-gold-400 focus:outline-none">
                     </div>
 
                     <button type="submit" id="btn-submit" class="w-full py-3 bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-emerald-950 font-extrabold rounded-xl shadow-lg text-sm transition-all">
@@ -251,15 +251,16 @@
                 </div>
             </div>
 
-            <!-- DANA UANG (TAKJIL) -->
+            <!-- DANA SHODAQOH / INFAQ RAMADHAN -->
             <div class="glass-card rounded-2xl p-5 shadow-lg flex flex-col justify-between space-y-3">
                 <div>
                     <div class="flex items-center justify-between mb-1 gap-2">
-                        <span class="text-xs font-bold uppercase text-gold-300">💰 Dana Takjil</span>
-                        <span id="badge-target-uang" class="text-[11px] font-bold text-slate-300 bg-slate-900 px-2.5 py-0.5 rounded-full border border-slate-700">Kebutuhan: Rp.40.250.000</span>
+                        <span class="text-xs font-bold uppercase text-gold-300">💰 Shodaqoh / Infaq</span>
+                        <span id="badge-target-uang" class="text-[11px] font-bold text-slate-300 bg-slate-900 px-2.5 py-0.5 rounded-full border border-slate-700">Kebutuhan: Rp. 57.395.000</span>
                     </div>
                     <p id="sum-uang-total" class="text-2xl font-extrabold text-white mt-1">Rp 0 <span class="text-xs font-normal text-gold-300">kesanggupan</span></p>
                     <p class="text-[11px] text-slate-400">Sudah transfer: <span id="sum-uang-masuk" class="text-emerald-300 font-semibold">Rp 0</span></p>
+                    <p class="text-[10px] text-slate-400 mt-1">Takjil Rp. 40.250.000 • Operasional Rp. 17.145.000</p>
                 </div>
 
                 <div class="space-y-2">
@@ -267,7 +268,7 @@
                         <div id="bar-uang" class="bg-gradient-to-r from-gold-500 to-emerald-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
                     </div>
                     <div id="status-uang" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 text-center">
-                        Msh.kurang: Rp.40.250.000
+                        Kekurangan : Rp. 57.395.000
                     </div>
                 </div>
             </div>
@@ -500,7 +501,9 @@
         const RW_LIST = ['RW 60', 'RW 61', 'RW 62', 'RW 63', 'RW 66', 'RW Lain'];
         const TARGET_AIR_DOS = 450;
         const TARGET_KURMA_DOS = 26;
-        const TARGET_UANG_RP = 40250000; // Kekurangan dana awal takjil (Rp. 40.250.000)
+        const TARGET_TAKJIL_RP = 40250000;
+        const TARGET_OPERASIONAL_RP = 17145000;
+        const TARGET_UANG_RP = TARGET_TAKJIL_RP + TARGET_OPERASIONAL_RP; // Rp. 57.395.000
 
         // STATUS PENUTUPAN AIR MINERAL & KURMA
         const AIR_KURMA_DITUTUP = true;
@@ -508,6 +511,7 @@
 
         const WA_HEADER_INVITE = `Berkenan ngisi kesanggupan? Silakan klik link : ${PUBLIC_URL}`;
         const WA_LINE = '━━━━━━━━━━━━';
+        const WA_DASH_LINE = '-----------------------';
         const WA_UNDERSCORE_LINE = '________________';
         const WA_CLOSING_ARABIC = '*جَزَاكُمُ اللَّهُ خَيْرًا كَثِيرًا*';
 
@@ -537,6 +541,7 @@
         }).format(Number(n) || 0);
 
         const formatRpCompact = (n) => `Rp.${(Number(n) || 0).toLocaleString('id-ID')}`;
+        const formatRpSpaced = (n) => `Rp. ${(Number(n) || 0).toLocaleString('id-ID')}`;
 
         const parseAngka = (raw) => {
             const digits = String(raw ?? '').replace(/[^\d]/g, '');
@@ -684,7 +689,7 @@
             prev.classList.remove('hidden');
             if (jenis === 'Uang') {
                 prev.className = 'text-[11px] mt-1 font-bold text-emerald-300';
-                prev.textContent = `Terbaca: ${formatRpCompact(val)}`;
+                prev.textContent = `Terbaca: ${formatRpSpaced(val)}`;
                 return;
             }
 
@@ -736,13 +741,13 @@
                 if (sisaAir <= 0 && sisaKurma <= 0) {
                     infoEl.className = 'text-[11px] text-emerald-300 mt-1.5 font-medium';
                     infoEl.textContent = sisaUang > 0
-                        ? `✅ Kebutuhan Kurma & Air Mineral sudah TERPENUHI. Silakan salurkan kesanggupan Dana Takjil (msh.kurang: ${formatRpCompact(sisaUang)}).`
-                        : '✅ Kebutuhan Kurma, Air Mineral & Dana Takjil sudah terpenuhi. Donasi uang tetap dibuka untuk kelancaran kegiatan Ramadhan.';
+                        ? `✅ Kebutuhan Kurma & Air Mineral sudah TERPENUHI. Silakan salurkan Shodaqoh/Infaq Ramadhan (kekurangan: ${formatRpSpaced(sisaUang)}).`
+                        : '✅ Kebutuhan Kurma, Air Mineral & Shodaqoh/Infaq Ramadhan sudah terpenuhi. Donasi uang tetap dibuka untuk kelancaran kegiatan Ramadhan.';
                 } else {
                     infoEl.className = 'text-[11px] text-slate-300 mt-1.5';
                     infoEl.textContent = sisaUang > 0
-                        ? `Kekurangan dana takjil saat ini: ${formatRpCompact(sisaUang)}.`
-                        : '✅ Target dana takjil sudah mencukupi.';
+                        ? `Kekurangan dana Shodaqoh/Infaq saat ini: ${formatRpSpaced(sisaUang)}.`
+                        : '✅ Target dana Shodaqoh/Infaq sudah mencukupi.';
                 }
             }
 
@@ -790,7 +795,7 @@
         };
 
         const getTargetStatusInfo = (total, target, isUang = false, forceClosed = false) => {
-            const fmtVal = (v) => isUang ? formatRpCompact(v) : `${Number(v).toLocaleString('id-ID')} Dos`;
+            const fmtVal = (v) => isUang ? formatRpSpaced(v) : `${Number(v).toLocaleString('id-ID')} Dos`;
             if (forceClosed && !isUang) {
                 const surplus = target > 0 ? Math.max(0, total - target) : 0;
                 const label = surplus > 0
@@ -821,7 +826,7 @@
 
             const kurang = target - total;
             const textKurang = isUang
-                ? `Msh.kurang: ${formatRpCompact(kurang)}`
+                ? `Kekurangan : ${formatRpSpaced(kurang)}`
                 : `Kurang ${fmtVal(kurang)} lagi`;
             return {
                 hasTarget: true,
@@ -1080,7 +1085,7 @@
             const badgeTargetUang = document.getElementById('badge-target-uang');
             if (TARGET_UANG_RP > 0) {
                 badgeTargetUang.className = 'text-[11px] font-bold text-slate-300 bg-slate-900 px-2.5 py-0.5 rounded-full border border-slate-700';
-                badgeTargetUang.textContent = `Kebutuhan: ${formatRpCompact(TARGET_UANG_RP)}`;
+                badgeTargetUang.textContent = `Kebutuhan: ${formatRpSpaced(TARGET_UANG_RP)}`;
                 barUangWrap.classList.remove('hidden');
             } else {
                 badgeTargetUang.className = 'text-[11px] font-bold text-amber-300 bg-amber-950/70 px-2.5 py-0.5 rounded-full border border-amber-500/30';
@@ -1170,45 +1175,44 @@
         }
 
         // ================= HELPER TEKS SHARE WA =================
-        const appendAirKurmaTerpenuhiBanner = (lines) => {
+        const getKekuranganLine = (uangTotal) => {
+            const masihKurang = Math.max(0, TARGET_UANG_RP - uangTotal);
+            const surplus = Math.max(0, uangTotal - TARGET_UANG_RP);
+            if (surplus > 0) {
+                return `*Kekurangan : Rp. 0* (✅ Terpenuhi, surplus ${formatRpSpaced(surplus)})`;
+            }
+            if (masihKurang === 0 && TARGET_UANG_RP > 0) {
+                return '*Kekurangan : Rp. 0* (✅ Sudah Terpenuhi)';
+            }
+            return `*Kekurangan : ${formatRpSpaced(masihKurang)}*`;
+        };
+
+        const appendAirKurmaDanKebutuhanBanner = (lines) => {
             lines.push(WA_LINE);
             lines.push('*Kebutuhan Kurma dan Air Mineral sudah TERPENUHI*');
             lines.push(WA_LINE);
+            lines.push(`Kebutuhan Open Shodaqoh/Infaq kegiatan Ramadhan = ${formatRpSpaced(TARGET_UANG_RP)}`);
+            lines.push('');
+            lines.push(`▪️Takjil : ${formatRpSpaced(TARGET_TAKJIL_RP)}`);
+            lines.push(`▪️Operasional Ramadhan : ${formatRpSpaced(TARGET_OPERASIONAL_RP)}`);
+            lines.push(WA_UNDERSCORE_LINE);
             lines.push('');
         };
 
-        const appendRekapDanaTakjilLines = (lines, summary) => {
+        const appendProgressShodaqohLines = (lines, summary) => {
             const uangTotal = summary.uangTotal || 0;
             const uangMasuk = summary.uangMasuk || 0;
             const uangBelum = Math.max(0, uangTotal - uangMasuk);
             const uangBelumCount = summary.uangBelumCount || 0;
             const uangMasukCount = summary.uangMasukCount || 0;
-            const masihKurang = Math.max(0, TARGET_UANG_RP - uangTotal);
-            const surplus = Math.max(0, uangTotal - TARGET_UANG_RP);
 
             lines.push(WA_UNDERSCORE_LINE);
-            lines.push('Kebutuhan takjil selama 1 bulan = 10.250 box @ Rp.15.000');
-            lines.push('= Rp. 153.750.000');
-            lines.push(WA_UNDERSCORE_LINE);
             lines.push('');
-            lines.push('1. Subsidi Takmir = Rp.20.000.000');
-            lines.push("2. Kesanggupan 5 Majlis Ta'lim = Rp. 93.500.000");
-            lines.push('Total = Rp.113.500.000');
-            lines.push('Kekurangan dana =');
-            lines.push(`Rp. ${TARGET_UANG_RP.toLocaleString('id-ID')} (Open Donasi melalui link ini)`);
+            lines.push('*Progress open Shodaqoh/ Infaq :*');
             lines.push('');
-            lines.push('*Progress open donasi :*');
             lines.push(`• Msh.kesanggupan: ${formatRpCompact(uangBelum)} (${uangBelumCount} org)`);
             lines.push(`• Sdh.Transfer: ${formatRpCompact(uangMasuk)} (${uangMasukCount} org)`);
             lines.push(`*Jumlah : ${formatRpCompact(uangTotal)}*`);
-
-            if (surplus > 0) {
-                lines.push(`• *Msh.kurang: Rp.0* (✅ Terpenuhi, surplus ${formatRpCompact(surplus)})`);
-            } else if (masihKurang === 0 && TARGET_UANG_RP > 0) {
-                lines.push('• *Msh.kurang: Rp.0* (✅ Sudah Terpenuhi)');
-            } else {
-                lines.push(`• *Msh.kurang: ${formatRpCompact(masihKurang)}*`);
-            }
         };
 
         const appendGroupedWaLines = (lines, items, includeRw = true, showEmptyGroups = true) => {
@@ -1246,13 +1250,18 @@
             ];
 
             if (isAirKurmaClosed()) {
-                appendAirKurmaTerpenuhiBanner(lines);
+                appendAirKurmaDanKebutuhanBanner(lines);
+                lines.push(`*DANA UANG (${grandTotal.uangCount} donatur • Total ${formatRp(grandTotal.uang)})*`);
+                lines.push(WA_DASH_LINE);
+                lines.push(getKekuranganLine(lastSummary.uangTotal));
+                lines.push(WA_DASH_LINE);
+                lines.push('');
                 lines.push('*Perolehan Dana Uang per RW:*');
                 rows.forEach((r) => {
                     lines.push(`• *${r.rw}* (${r.uangCount} donatur): ${formatRpCompact(r.uang)}`);
                 });
                 lines.push('');
-                appendRekapDanaTakjilLines(lines, lastSummary);
+                appendProgressShodaqohLines(lines, lastSummary);
                 lines.push('');
             } else {
                 const airInfo = getTargetStatusInfo(grandTotal.air, TARGET_AIR_DOS, false);
@@ -1271,7 +1280,7 @@
                 lines.push(`• Air Mineral: *${grandTotal.air.toLocaleString('id-ID')} / ${TARGET_AIR_DOS} Dos* (${airInfo.waText})`);
                 lines.push(`• Kurma: *${grandTotal.kurma.toLocaleString('id-ID')} / ${TARGET_KURMA_DOS} Dos* (${kurmaInfo.waText})`);
                 lines.push('');
-                appendRekapDanaTakjilLines(lines, lastSummary);
+                appendProgressShodaqohLines(lines, lastSummary);
                 lines.push('');
             }
 
@@ -1307,19 +1316,25 @@
             ];
 
             if (closed) {
-                appendAirKurmaTerpenuhiBanner(lines);
+                appendAirKurmaDanKebutuhanBanner(lines);
                 const uangList = list.filter((item) => normalizeJenis(item.jenis) === 'Uang');
+                lines.push(`*DANA UANG ${rwName.toUpperCase()} (${uangList.length} donatur • Total ${formatRp(uang)})*`);
+                lines.push(WA_DASH_LINE);
+                lines.push(getKekuranganLine(lastSummary.uangTotal));
+                lines.push(WA_DASH_LINE);
+                lines.push('');
+
                 if (uangList.length === 0) {
-                    lines.push('*DANA UANG (0 donatur • Total Rp.0)*');
                     lines.push('_Belum ada kesanggupan dana uang dari wilayah ini._');
                     lines.push('');
                 } else {
-                    appendGroupedWaLines(lines, uangList, false, false);
+                    uangList.forEach((item, idx) => {
+                        lines.push(`${idx + 1}. ${item.nama} — ${formatJumlahItem(item)} (${getStatusLabel(item)})`);
+                    });
+                    lines.push('');
                 }
 
-                lines.push(`*Total Dana Uang ${rwName} (${uangList.length} donatur): ${formatRpCompact(uang)}*`);
-                lines.push('');
-                appendRekapDanaTakjilLines(lines, lastSummary);
+                appendProgressShodaqohLines(lines, lastSummary);
             } else {
                 if (list.length === 0) {
                     lines.push('_Belum ada data kesanggupan dari wilayah ini._');
@@ -1333,7 +1348,7 @@
                 lines.push(`• Kurma: ${kurma.toLocaleString('id-ID')} Dos`);
                 lines.push(`• Dana Uang: ${formatRpCompact(uang)}`);
                 lines.push('');
-                appendRekapDanaTakjilLines(lines, lastSummary);
+                appendProgressShodaqohLines(lines, lastSummary);
             }
 
             lines.push('');
@@ -1363,17 +1378,27 @@
             ];
 
             if (closed) {
-                appendAirKurmaTerpenuhiBanner(lines);
+                appendAirKurmaDanKebutuhanBanner(lines);
                 const uangItems = cachedItems.filter((item) => normalizeJenis(item.jenis) === 'Uang');
+
+                lines.push(`*DANA UANG (${uangItems.length} donatur • Total ${formatRp(lastSummary.uangTotal)})*`);
+                lines.push(WA_DASH_LINE);
+                lines.push(getKekuranganLine(lastSummary.uangTotal));
+                lines.push(WA_DASH_LINE);
+                lines.push('');
+
                 if (uangItems.length === 0) {
-                    lines.push('*DANA UANG (0 donatur • Total Rp.0)*');
                     lines.push('_Belum ada kesanggupan dana uang._');
                     lines.push('');
                 } else {
-                    appendGroupedWaLines(lines, uangItems, true, false);
+                    uangItems.forEach((item, idx) => {
+                        const rwTxt = item.rw && item.rw !== '-' ? ` | ${item.rw}` : '';
+                        lines.push(`${idx + 1}. ${item.nama}${rwTxt} — ${formatJumlahItem(item)} (${getStatusLabel(item)})`);
+                    });
+                    lines.push('');
                 }
 
-                appendRekapDanaTakjilLines(lines, lastSummary);
+                appendProgressShodaqohLines(lines, lastSummary);
             } else {
                 const airInfo = getTargetStatusInfo(lastSummary.airTotal, TARGET_AIR_DOS, false);
                 const kurmaInfo = getTargetStatusInfo(lastSummary.kurmaTotal, TARGET_KURMA_DOS, false);
@@ -1384,7 +1409,7 @@
                 lines.push(`• Air Mineral: ${lastSummary.airTotal.toLocaleString('id-ID')} / ${TARGET_AIR_DOS} Dos (${airInfo.waText} | Sudah dikirim: ${lastSummary.airMasuk.toLocaleString('id-ID')} Dos)`);
                 lines.push(`• Kurma: ${lastSummary.kurmaTotal.toLocaleString('id-ID')} / ${TARGET_KURMA_DOS} Dos (${kurmaInfo.waText} | Sudah dikirim: ${lastSummary.kurmaMasuk.toLocaleString('id-ID')} Dos)`);
                 lines.push('');
-                appendRekapDanaTakjilLines(lines, lastSummary);
+                appendProgressShodaqohLines(lines, lastSummary);
             }
 
             lines.push('');
